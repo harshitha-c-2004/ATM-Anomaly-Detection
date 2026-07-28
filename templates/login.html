@@ -1,0 +1,392 @@
+{% extends "base.html" %}
+
+{% block title %}Login - ATM ANOMALY{% endblock %}
+
+{% block content %}
+<div class="container py-5">
+    <div class="row justify-content-center">
+        <div class="col-md-6 col-lg-5">
+            <div class="card shadow-sm">
+                <div class="card-body p-5">
+                    <div class="text-center mb-4">
+                        <h2 class="fw-bold text-primary">Sign In</h2>
+                        <p class="text-muted">Access your ATM ANOMALY account</p>
+                    </div>
+
+                    <form id="loginForm" method="POST" action="{{ url_for('login') }}">
+                        <div class="mb-3">
+                            <label for="email" class="form-label">Email Address</label>
+                            <div class="input-group">
+                                <span class="input-group-text"><i class="bi bi-envelope"></i></span>
+                                <input type="email" class="form-control" id="email" name="email" required
+                                    placeholder="Enter your email">
+                            </div>
+                            <div class="invalid-feedback">Please enter a valid email address.</div>
+                        </div>
+
+                        <div class="mb-3">
+                            <label for="password" class="form-label">Password</label>
+                            <div class="input-group">
+                                <span class="input-group-text"><i class="bi bi-lock"></i></span>
+                                <input type="password" class="form-control" id="password" name="password" required
+                                    placeholder="Enter your password">
+                            </div>
+                            <div class="invalid-feedback">Please enter your password.</div>
+                        </div>
+
+                        <div class="d-grid mt-4">
+                            <button type="submit" class="btn btn-primary btn-lg"
+                                onclick="return validateForm('loginForm')">Login</button>
+                        </div>
+                    </form>
+
+                    <hr class="my-4">
+
+                    <div class="text-center">
+                        <h5 class="mb-3">Or Authenticate with Face</h5>
+                        <div id="login-webcam-container" class="mb-3 d-none" style="position: relative;">
+                            <video id="login-webcam" autoplay playsinline class="rounded border shadow-sm w-100"
+                                style="height: auto;"></video>
+                            <canvas id="overlay-canvas"
+                                style="position: absolute; top: 0; left: 0; width: 100%; height: 100%; pointer-events: none;"></canvas>
+                            <canvas id="login-canvas" class="d-none"></canvas>
+                            <div id="auth-status" class="mt-2 text-primary animate-pulse">
+                                Identifying...
+                            </div>
+                        </div>
+                        <div class="d-grid">
+                            <button type="button" id="start-face-auth" class="btn btn-outline-primary btn-lg">
+                                <i class="bi bi-person-bounding-box"></i> Start Face Login
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="text-center mt-4">
+                        <p class="mb-0">Don't have an account? <a href="{{ url_for('register') }}">Register now</a></p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script src="/static/js/tracking-min.js"></script>
+<script src="/static/js/face-min.js"></script>
+
+
+<!--
+<script>
+    const startFaceBtn = document.getElementById('start-face-auth');
+    const webcamContainer = document.getElementById('login-webcam-container');
+    const webcam = document.getElementById('login-webcam');
+    const canvas = document.getElementById('login-canvas');
+    const overlayCanvas = document.getElementById('overlay-canvas');
+    const authStatus = document.getElementById('auth-status');
+
+    let stream = null;
+    let authInterval = null;
+    let trackerTask = null;
+
+    startFaceBtn.addEventListener('click', async () => {
+        try {
+            stream = await navigator.mediaDevices.getUserMedia({ video: true });
+            webcam.srcObject = stream;
+            webcamContainer.classList.remove('d-none');
+            startFaceBtn.classList.add('d-none');
+
+            // Wait for video to be ready to set canvas dimensions
+            webcam.onloadedmetadata = () => {
+                // Determine video dimensions
+                const w = webcam.videoWidth;
+                const h = webcam.videoHeight;
+
+                // Set canvas internal resolution to match video
+                overlayCanvas.width = w;
+                overlayCanvas.height = h;
+
+                // Ensure canvas CSS matches video size to align overlay
+                overlayCanvas.style.width = w + 'px';
+                overlayCanvas.style.height = h + 'px';
+            };
+
+            // Initialize tracking
+            initTracker();
+
+            // Start periodic authentication attempts
+            authInterval = setInterval(captureAndAuth, 2000);
+        } catch (err) {
+            console.error("Error accessing webcam: ", err);
+            alert("Could not access webcam. Please ensure you have given permission.");
+        }
+    });
+
+    function initTracker() {
+        const tracker = new tracking.ObjectTracker('face');
+        // Remove high scale/step to improve detection sensitivity
+        tracker.setInitialScale(1);
+        tracker.setStepSize(1.7);
+        tracker.setEdgesDensity(0.1);
+
+        trackerTask = tracking.track('#login-webcam', tracker);
+
+        tracker.on('track', function (event) {
+            const context = overlayCanvas.getContext('2d', { willReadFrequently: true });
+            context.clearRect(0, 0, overlayCanvas.width, overlayCanvas.height);
+
+            if (event.data.length === 0) {
+                // No face detected
+            } else {
+                event.data.forEach(function (rect) {
+                    console.log('Face rect:', rect); // Debug log
+                    // Draw rect
+                    context.strokeStyle = '#00f2fe'; // Cyan
+                    context.lineWidth = 4;
+                    context.strokeRect(rect.x, rect.y, rect.width, rect.height);
+
+                    // Draw label
+                    context.font = '14px sans-serif';
+                    context.fillStyle = "#fff";
+                    context.fillText('Face Detected', rect.x, rect.y - 10);
+                });
+            }
+        });
+    }
+
+    function captureAndAuth() {
+        if (!stream) return;
+
+        const context = canvas.getContext('2d', { willReadFrequently: true });
+        canvas.width = webcam.videoWidth;
+        canvas.height = webcam.videoHeight;
+        context.drawImage(webcam, 0, 0, canvas.width, canvas.height);
+
+        const imageData = canvas.toDataURL('image/jpeg');
+
+        authStatus.textContent = "Checking for match...";
+        authStatus.classList.add('text-primary');
+
+        fetch('/face_login', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+            },
+            body: JSON.stringify({
+                image: imageData
+            }),
+        })
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    authStatus.textContent = "Authenticated! Redirecting...";
+                    authStatus.classList.remove('text-primary');
+                    authStatus.classList.add('text-success');
+                    clearInterval(authInterval);
+                    if (trackerTask) trackerTask.stop(); // Stop tracking
+
+                    setTimeout(() => {
+                        window.location.href = data.redirect;
+                    }, 1000);
+                } else {
+                    authStatus.textContent = data.message || "Face not recognized. Adjust position.";
+                    // authStatus.classList.add('text-danger'); // Optional: keep it friendly
+                }
+            })
+            .catch(err => {
+                console.error("Auth error:", err);
+                authStatus.textContent = "Error connecting to server.";
+            });
+    }
+
+    // Stop webcam on navigate away
+    window.addEventListener('beforeunload', () => {
+        if (stream) {
+            stream.getTracks().forEach(track => track.stop());
+        }
+        if (trackerTask) {
+            trackerTask.stop();
+        }
+    });
+</script>
+-->
+
+
+
+<script>
+    const startFaceBtn = document.getElementById('start-face-auth');
+    const webcamContainer = document.getElementById('login-webcam-container');
+    const webcam = document.getElementById('login-webcam');
+    const canvas = document.getElementById('login-canvas');
+    const overlayCanvas = document.getElementById('overlay-canvas');
+    const authStatus = document.getElementById('auth-status');
+
+    let stream = null;
+    let authInterval = null;
+    let trackerTask = null;
+    let isAuthenticating = false; // NEW: Prevent concurrent requests
+
+    startFaceBtn.addEventListener('click', async () => {
+        try {
+            stream = await navigator.mediaDevices.getUserMedia({ video: true });
+            webcam.srcObject = stream;
+            webcamContainer.classList.remove('d-none');
+            startFaceBtn.classList.add('d-none');
+
+            // Wait for video to be ready to set canvas dimensions
+            webcam.onloadedmetadata = () => {
+                // Determine video dimensions
+                const w = webcam.videoWidth;
+                const h = webcam.videoHeight;
+
+                // Set canvas internal resolution to match video
+                overlayCanvas.width = w;
+                overlayCanvas.height = h;
+
+                // Ensure canvas CSS matches video size to align overlay
+                overlayCanvas.style.width = w + 'px';
+                overlayCanvas.style.height = h + 'px';
+            };
+
+            // Initialize tracking
+            initTracker();
+
+            // Start periodic authentication attempts
+            authInterval = setInterval(captureAndAuth, 3000); // Changed to 3 seconds
+        } catch (err) {
+            console.error("Error accessing webcam: ", err);
+            alert("Could not access webcam. Please ensure you have given permission.");
+        }
+    });
+
+    function initTracker() {
+        const tracker = new tracking.ObjectTracker('face');
+        tracker.setInitialScale(1);
+        tracker.setStepSize(1.7);
+        tracker.setEdgesDensity(0.1);
+
+        trackerTask = tracking.track('#login-webcam', tracker);
+
+        tracker.on('track', function (event) {
+            const context = overlayCanvas.getContext('2d', { willReadFrequently: true });
+            context.clearRect(0, 0, overlayCanvas.width, overlayCanvas.height);
+
+            if (event.data.length === 0) {
+                // No face detected
+            } else {
+                event.data.forEach(function (rect) {
+                    console.log('Face rect:', rect);
+                    context.strokeStyle = '#00f2fe';
+                    context.lineWidth = 4;
+                    context.strokeRect(rect.x, rect.y, rect.width, rect.height);
+
+                    context.font = '14px sans-serif';
+                    context.fillStyle = "#fff";
+                    context.fillText('Face Detected', rect.x, rect.y - 10);
+                });
+            }
+        });
+    }
+
+    function captureAndAuth() {
+        // Prevent concurrent authentication requests
+        if (isAuthenticating || !stream) {
+            console.log('Skipping auth - already in progress or no stream');
+            return;
+        }
+
+        isAuthenticating = true; // Set flag
+
+        const context = canvas.getContext('2d', { willReadFrequently: true });
+        canvas.width = webcam.videoWidth;
+        canvas.height = webcam.videoHeight;
+        context.drawImage(webcam, 0, 0, canvas.width, canvas.height);
+
+        const imageData = canvas.toDataURL('image/jpeg');
+
+        authStatus.textContent = "Checking for match...";
+        authStatus.classList.remove('text-danger', 'text-success');
+        authStatus.classList.add('text-primary');
+
+        fetch('/face_login', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+            },
+            body: JSON.stringify({
+                image: imageData
+            }),
+        })
+            .then(response => {
+                if (!response.ok) {
+                    throw new Error(`HTTP error! status: ${response.status}`);
+                }
+                return response.json();
+            })
+            .then(data => {
+                console.log('Auth response:', data);
+                
+                if (data.success) {
+                    authStatus.textContent = "✓ Authenticated! Redirecting...";
+                    authStatus.classList.remove('text-primary');
+                    authStatus.classList.add('text-success');
+                    
+                    // Stop everything
+                    clearInterval(authInterval);
+                    if (trackerTask) trackerTask.stop();
+                    if (stream) {
+                        stream.getTracks().forEach(track => track.stop());
+                    }
+
+                    // Redirect immediately
+                    console.log('Redirecting to:', data.redirect);
+                    window.location.href = data.redirect;
+                } else {
+                    authStatus.textContent = data.message || "Face not recognized. Adjust position.";
+                    authStatus.classList.remove('text-primary', 'text-success');
+                    authStatus.classList.add('text-warning');
+                    isAuthenticating = false; // Reset flag for next attempt
+                }
+            })
+            .catch(err => {
+                console.error("Auth error:", err);
+                authStatus.textContent = "Error: " + err.message;
+                authStatus.classList.remove('text-primary', 'text-success');
+                authStatus.classList.add('text-danger');
+                isAuthenticating = false; // Reset flag
+            });
+    }
+
+    // Stop webcam on navigate away
+    window.addEventListener('beforeunload', () => {
+        if (stream) {
+            stream.getTracks().forEach(track => track.stop());
+        }
+        if (trackerTask) {
+            trackerTask.stop();
+        }
+    });
+</script>
+
+
+
+
+
+<style>
+    @keyframes pulse {
+        0% {
+            opacity: 0.6;
+        }
+
+        50% {
+            opacity: 1;
+        }
+
+        100% {
+            opacity: 0.6;
+        }
+    }
+
+    .animate-pulse {
+        animation: pulse 1.5s infinite ease-in-out;
+    }
+</style>
+{% endblock %}

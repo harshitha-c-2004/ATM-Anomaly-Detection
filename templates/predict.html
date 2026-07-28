@@ -1,0 +1,94 @@
+{% extends "base.html" %}
+
+{% block title %}Predict - ATM ANOMALY{% endblock %}
+
+{% block content %}
+<div class="container py-5">
+    <div class="row justify-content-center">
+        <div class="col-lg-8">
+            <div class="card shadow-sm">
+                <div class="card-body p-5">
+                    <div class="text-center mb-4">
+                        <h2 class="fw-bold text-primary">Anomaly Detection</h2>
+                        <p class="text-muted">Upload your ATM security video for analysis</p>
+                    </div>
+                    
+                    <div class="alert alert-info d-flex align-items-center" role="alert">
+                        <i class="bi bi-info-circle-fill me-2"></i>
+                        <div>
+                            Supported formats: MP4, AVI, MOV, MKV. Maximum file size: 100MB.
+                        </div>
+                    </div>
+                    
+                    <form id="uploadForm" method="POST" action="{{ url_for('upload_video') }}" enctype="multipart/form-data">
+                        <div class="mb-4">
+                            <label for="video" class="form-label">Select Video File</label>
+                            <div class="input-group">
+                                <input type="file" class="form-control" id="video" name="video" accept="video/*" required>
+                                <label class="input-group-text" for="video">Browse</label>
+                            </div>
+                            <div class="invalid-feedback">Please select a video file.</div>
+                            <div class="form-text">Choose a video file containing ATM security footage.</div>
+                        </div>
+                        
+                        <div class="d-grid">
+                            <button type="submit" class="btn btn-primary btn-lg" onclick="return validateForm('uploadForm')">
+                                <i class="bi bi-upload me-2"></i>Analyze Video
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+            
+            <div class="card mt-4">
+                <div class="card-body">
+                    <h5 class="card-title">How It Works</h5>
+                    <ol class="list-group list-group-numbered">
+                        <li class="list-group-item">Upload your ATM security video footage</li>
+                        <li class="list-group-item">Our AI analyzes each frame for suspicious activities</li>
+                        <li class="list-group-item">Detected anomalies are highlighted with bounding boxes</li>
+                        <li class="list-group-item">Processed video is saved to your account for review</li>
+                    </ol>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+// Additional validation for file uploads
+document.addEventListener('DOMContentLoaded', function() {
+    const uploadForm = document.getElementById('uploadForm');
+    const videoInput = document.getElementById('video');
+    
+    if (uploadForm && videoInput) {
+        uploadForm.addEventListener('submit', function(e) {
+            if (!videoInput.value) {
+                videoInput.classList.add('is-invalid');
+                e.preventDefault();
+                return false;
+            }
+            
+            // Check file type
+            const fileName = videoInput.value.toLowerCase();
+            const allowedExtensions = ['mp4', 'avi', 'mov', 'mkv'];
+            const fileExtension = fileName.split('.').pop();
+            
+            if (!allowedExtensions.includes(fileExtension)) {
+                videoInput.classList.add('is-invalid');
+                alert('Please select a valid video file (MP4, AVI, MOV, MKV).');
+                e.preventDefault();
+                return false;
+            }
+            
+            // Show processing message
+            const submitButton = uploadForm.querySelector('button[type="submit"]');
+            submitButton.innerHTML = '<span class="spinner-border spinner-border-sm me-2" role="status"></span>Processing...';
+            submitButton.disabled = true;
+        });
+    }
+});
+</script>
+{% endblock %}

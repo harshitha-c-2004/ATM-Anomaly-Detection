@@ -1,0 +1,261 @@
+{% extends "base.html" %}
+
+{% block title %}Live Predict - ATM ANOMALY{% endblock %}
+
+{% block content %}
+<div class="container py-5">
+    <div class="row justify-content-center">
+        <div class="col-lg-10">
+            <div class="card shadow-sm">
+                <div class="card-body p-5">
+                    <div class="text-center mb-4">
+                        <h2 class="fw-bold text-primary">Anomaly Detection</h2>
+                        <p class="text-muted">Upload video or use live camera for analysis</p>
+                    </div>
+                    
+                    <!-- Tabs -->
+                    <ul class="nav nav-tabs mb-4" id="predictionTabs" role="tablist">
+                        <li class="nav-item" role="presentation">
+                            <button class="nav-link active" id="upload-tab" data-bs-toggle="tab" data-bs-target="#upload" type="button" role="tab">Upload Video</button>
+                        </li>
+                        <li class="nav-item" role="presentation">
+                            <button class="nav-link" id="live-tab" data-bs-toggle="tab" data-bs-target="#live" type="button" role="tab">Live Stream</button>
+                        </li>
+                    </ul>
+                    
+                    <!-- Tab Content -->
+                    <div class="tab-content" id="predictionTabContent">
+                        <!-- Upload Tab -->
+                        <div class="tab-pane fade show active" id="upload" role="tabpanel">
+                            <div class="alert alert-info d-flex align-items-center" role="alert">
+                                <i class="bi bi-info-circle-fill me-2"></i>
+                                <div>
+                                    Supported formats: MP4, AVI, MOV, MKV. Maximum file size: 100MB.
+                                </div>
+                            </div>
+                            
+                            <form id="uploadForm" method="POST" action="{{ url_for('upload_video') }}" enctype="multipart/form-data">
+                                <div class="mb-4">
+                                    <label for="video" class="form-label">Select Video File</label>
+                                    <div class="input-group">
+                                        <input type="file" class="form-control" id="video" name="video" accept="video/*" required>
+                                        <label class="input-group-text" for="video">Browse</label>
+                                    </div>
+                                    <div class="invalid-feedback">Please select a video file.</div>
+                                    <div class="form-text">Choose a video file containing ATM security footage.</div>
+                                </div>
+                                
+                                <div class="d-grid">
+                                    <button type="submit" class="btn btn-primary btn-lg" onclick="return validateForm('uploadForm')">
+                                        <i class="bi bi-upload me-2"></i>Analyze Video
+                                    </button>
+                                </div>
+                            </form>
+                        </div>
+                        
+                        <!-- Live Stream Tab -->
+                        <div class="tab-pane fade" id="live" role="tabpanel">
+                            <div class="d-grid gap-2">
+                                <button id="startLiveBtn" class="btn btn-primary btn-lg" type="button">
+                                    <i class="bi bi-camera-video me-2"></i>Start Live Stream
+                                </button>
+                            </div>
+                            
+                            <div class="card mt-4">
+                                <div class="card-body">
+                                    <h5 class="card-title">How Live Detection Works</h5>
+                                    <ol class="list-group list-group-numbered">
+                                        <li class="list-group-item">Click "Start Live Stream" to begin camera capture</li>
+                                        <li class="list-group-item">Our AI analyzes each frame in real-time for suspicious activities</li>
+                                        <li class="list-group-item">Detected anomalies are highlighted with bounding boxes immediately</li>
+                                        <li class="list-group-item">Close the popup window to stop the live stream</li>
+                                    </ol>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="card mt-4">
+                <div class="card-body">
+                    <h5 class="card-title">Detection Capabilities</h5>
+                    <p>Our enhanced anomaly detection system can identify:</p>
+                    <ul>
+                        <li><strong>Pistols and Firearms</strong> - Handguns and other weapons</li>
+                        <li><strong>Knives</strong> - Blades and sharp objects</li>
+                        <li><strong>Intruders</strong> - Unauthorized persons in restricted areas</li>
+                        <li>Other suspicious objects and behaviors</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Live Stream Modal -->
+<div class="modal fade" id="liveStreamModal" tabindex="-1" aria-labelledby="liveStreamModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-xl">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="liveStreamModalLabel">Live Anomaly Detection</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <div class="ratio ratio-16x9">
+                    <img id="liveVideo" style="width: 100%; height: 100%; object-fit: cover;" alt="Live Stream">
+                </div>
+            </div>
+            <div class="modal-footer">
+                <div class="alert alert-info mb-0" role="alert">
+                    <i class="bi bi-info-circle-fill me-2"></i>
+                    <span id="detectionStatus">Initializing camera...</span>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="https://cdnjs.cloudflare.com/ajax/libs/socket.io/4.0.1/socket.io.js" crossorigin="anonymous"></script>
+<script>
+// File upload validation (same as original)
+document.addEventListener('DOMContentLoaded', function() {
+    const uploadForm = document.getElementById('uploadForm');
+    const videoInput = document.getElementById('video');
+    
+    if (uploadForm && videoInput) {
+        uploadForm.addEventListener('submit', function(e) {
+            if (!videoInput.value) {
+                videoInput.classList.add('is-invalid');
+                e.preventDefault();
+                return false;
+            }
+            
+            // Check file type
+            const fileName = videoInput.value.toLowerCase();
+            const allowedExtensions = ['mp4', 'avi', 'mov', 'mkv'];
+            const fileExtension = fileName.split('.').pop();
+            
+            if (!allowedExtensions.includes(fileExtension)) {
+                videoInput.classList.add('is-invalid');
+                alert('Please select a valid video file (MP4, AVI, MOV, MKV).');
+                e.preventDefault();
+                return false;
+            }
+            
+            // Show processing message
+            const submitButton = uploadForm.querySelector('button[type="submit"]');
+            submitButton.innerHTML = '<span class="spinner-border spinner-border-sm me-2" role="status"></span>Processing...';
+            submitButton.disabled = true;
+        });
+    }
+    
+    // Live stream functionality with SocketIO
+    const startLiveBtn = document.getElementById('startLiveBtn');
+    const liveStreamModal = new bootstrap.Modal(document.getElementById('liveStreamModal'));
+    const liveVideo = document.getElementById('liveVideo');
+    const detectionStatus = document.getElementById('detectionStatus');
+    let socket = null;
+    
+    startLiveBtn.addEventListener('click', function() {
+        // Show modal
+        liveStreamModal.show();
+        
+        // Small delay to ensure modal is fully shown
+        setTimeout(function() {
+            // Connect to SocketIO server
+            socket = io({
+                transports: ['websocket'],
+                upgrade: false
+            });
+            
+            // Handle connection
+            socket.on('connect', function() {
+                console.log('Connected to server');
+                detectionStatus.textContent = "Connected to server. Starting camera...";
+                // Request to start live stream
+                socket.emit('start_live_stream');
+            });
+            
+            // Handle disconnection
+            socket.on('disconnect', function() {
+                console.log('Disconnected from server');
+                detectionStatus.textContent = "Disconnected from server.";
+            });
+            
+            // Handle incoming frames
+            socket.on('live_frame', function(data) {
+                // Validate data
+                if (!data || !data.image) {
+                    console.log("Invalid frame data received");
+                    return;
+                }
+                
+                // Debug: Log data info
+                if (Math.random() < 0.1) {  // Log 10% of frames to avoid console spam
+                    console.log("Received frame data:", {
+                        length: data.image.length,
+                        first50: data.image.substring(0, 50),
+                        anomaly: data.anomaly_detected
+                    });
+                }
+                
+                // Validate base64 string
+                if (data.image.length < 100) {
+                    console.log("Invalid base64 data - too short");
+                    return;
+                }
+                
+                // Display the frame in the video element
+                try {
+                    // Validate that the base64 string is actually valid
+                    atob(data.image);  // This will throw an error if invalid
+                    liveVideo.src = 'data:image/jpeg;base64,' + data.image;
+                } catch (e) {
+                    console.log("Invalid base64 data received, skipping frame");
+                    return;
+                }
+                
+                // Add error handling for image loading
+                liveVideo.onerror = function() {
+                    console.log("Error loading image frame");
+                    // Show a placeholder or error message
+                    liveVideo.src = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='640' height='480' viewBox='0 0 640 480'%3E%3Crect width='640' height='480' fill='%23333'/%3E%3Ctext x='50%25' y='50%25' fill='%23fff' font-family='Arial' font-size='24' text-anchor='middle' dy='.3em'%3ENo Signal%3C/text%3E%3C/svg%3E";
+                };
+                
+                // Update detection status
+                if (data.anomaly_detected) {
+                    detectionStatus.textContent = "ANOMALY DETECTED!";
+                    detectionStatus.parentElement.className = "alert alert-danger mb-0";
+                } else {
+                    detectionStatus.textContent = "Monitoring... No anomalies detected.";
+                    detectionStatus.parentElement.className = "alert alert-info mb-0";
+                }
+            });
+            
+            // Handle errors
+            socket.on('error', function(err) {
+                console.error('SocketIO error:', err);
+                detectionStatus.textContent = "Connection error: " + err;
+            });
+        }, 500);
+    });
+    
+    // Stop stream when modal is closed
+    document.getElementById('liveStreamModal').addEventListener('hidden.bs.modal', function () {
+        if (socket) {
+            // Request to stop live stream
+            socket.emit('stop_live_stream');
+            socket.disconnect();
+            socket = null;
+        }
+        detectionStatus.textContent = "Stream stopped.";
+        detectionStatus.parentElement.className = "alert alert-info mb-0";
+        // Clear the image
+        liveVideo.src = "";
+    });
+});
+</script>
+{% endblock %}

@@ -1,0 +1,142 @@
+{% extends "base.html" %}
+
+{% block title %}Register - ATM ANOMALY{% endblock %}
+
+{% block content %}
+<div class="container py-5">
+    <div class="row justify-content-center">
+        <div class="col-md-6 col-lg-5">
+            <div class="card shadow-sm">
+                <div class="card-body p-5">
+                    <div class="text-center mb-4">
+                        <h2 class="fw-bold text-primary">Create Account</h2>
+                        <p class="text-muted">Join ATM ANOMALY to start detecting anomalies</p>
+                    </div>
+
+                    <form id="registerForm" method="POST" action="{{ url_for('register') }}">
+                        <div class="mb-3">
+                            <label for="email" class="form-label">Email Address</label>
+                            <div class="input-group">
+                                <span class="input-group-text"><i class="bi bi-envelope"></i></span>
+                                <input type="email" class="form-control" id="email" name="email" required
+                                    placeholder="Enter your email">
+                            </div>
+                            <div class="invalid-feedback">Please enter a valid email address.</div>
+                        </div>
+
+                        <div class="mb-3">
+                            <label for="password" class="form-label">Password</label>
+                            <div class="input-group">
+                                <span class="input-group-text"><i class="bi bi-lock"></i></span>
+                                <input type="password" class="form-control" id="password" name="password" required
+                                    placeholder="Create a password">
+                            </div>
+                            <div class="invalid-feedback">Please enter a password.</div>
+                        </div>
+
+                        <!-- Face Capture Section -->
+                        <div class="card bg-light mb-3">
+                            <div class="card-body text-center">
+                                <h5 class="card-title mb-3">Face Registration</h5>
+                                <div id="webcam-container" class="mb-3 d-none">
+                                    <video id="webcam" autoplay playsinline class="rounded border shadow-sm w-100"
+                                        style="max-height: 240px; object-fit: cover;"></video>
+                                    <canvas id="canvas" class="d-none"></canvas>
+                                </div>
+                                <div id="capture-status" class="mb-2 text-primary fw-bold" style="display: none;">
+                                    Captured: <span id="capture-count">0</span> faces
+                                </div>
+                                <div class="d-grid gap-2">
+                                    <button type="button" id="start-webcam" class="btn btn-outline-secondary">
+                                        <i class="bi bi-camera"></i> Open Webcam
+                                    </button>
+                                    <button type="button" id="capture-face" class="btn btn-secondary d-none">
+                                        <i class="bi bi-camera-fill"></i> Capture Face
+                                    </button>
+                                </div>
+                                <input type="hidden" name="session_id" id="session_id" value="{{ session_id }}">
+                            </div>
+                        </div>
+
+                        <div class="d-grid mt-4">
+                            <button type="submit" id="register-btn" class="btn btn-primary btn-lg" disabled
+                                onclick="return validateForm('registerForm')">Register</button>
+                            <small class="text-center text-muted mt-2" id="reg-help">Please capture at least 5 facial
+                                images to register.</small>
+                        </div>
+                    </form>
+
+                    <div class="text-center mt-4">
+                        <p class="mb-0">Already have an account? <a href="{{ url_for('login') }}">Sign in</a></p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    const startBtn = document.getElementById('start-webcam');
+    const captureBtn = document.getElementById('capture-face');
+    const registerBtn = document.getElementById('register-btn');
+    const webcamContainer = document.getElementById('webcam-container');
+    const webcam = document.getElementById('webcam');
+    const canvas = document.getElementById('canvas');
+    const captureCountSpan = document.getElementById('capture-count');
+    const captureStatus = document.getElementById('capture-status');
+    const sessionId = document.getElementById('session_id').value;
+
+    let captureCount = 0;
+    let stream = null;
+
+    startBtn.addEventListener('click', async () => {
+        try {
+            stream = await navigator.mediaDevices.getUserMedia({ video: true });
+            webcam.srcObject = stream;
+            webcamContainer.classList.remove('d-none');
+            captureBtn.classList.remove('d-none');
+            startBtn.classList.add('d-none');
+            captureStatus.style.display = 'block';
+        } catch (err) {
+            console.error("Error accessing webcam: ", err);
+            alert("Could not access webcam. Please ensure you have given permission.");
+        }
+    });
+
+    captureBtn.addEventListener('click', () => {
+        const context = canvas.getContext('2d');
+        canvas.width = webcam.videoWidth;
+        canvas.height = webcam.videoHeight;
+        context.drawImage(webcam, 0, 0, canvas.width, canvas.height);
+
+        const imageData = canvas.toDataURL('image/jpeg');
+
+        // Send to backend
+        fetch('/capture_face', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+            },
+            body: JSON.stringify({
+                image: imageData,
+                session_id: sessionId
+            }),
+        })
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    captureCount++;
+                    captureCountSpan.textContent = captureCount;
+
+                    if (captureCount >= 5) {
+                        registerBtn.disabled = false;
+                        document.getElementById('reg-help').classList.add('text-success');
+                        document.getElementById('reg-help').textContent = "Face registration complete. You can now register.";
+                    }
+                } else {
+                    alert("Error capturing face. Try again.");
+                }
+            });
+    });
+</script>
+{% endblock %}

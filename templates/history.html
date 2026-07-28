@@ -1,0 +1,78 @@
+{% extends "base.html" %}
+
+{% block title %}History - ATM ANOMALY{% endblock %}
+
+{% block content %}
+<div class="container py-5">
+    <div class="row justify-content-center">
+        <div class="col-lg-10">
+            <div class="card shadow-sm">
+                <div class="card-body p-5">
+                    <div class="text-center mb-4">
+                        <h2 class="fw-bold text-primary">Analysis History</h2>
+                        <p class="text-muted">View your previous anomaly detection results</p>
+                    </div>
+                    
+                    {% if predictions %}
+                    <div class="table-responsive">
+                        <table class="table table-hover">
+                            <thead class="table-light">
+                                <tr>
+                                    <th scope="col">Video Name</th>
+                                    <th scope="col">Result</th>
+                                    <th scope="col">Date</th>
+                                    <th scope="col">Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for prediction in predictions %}
+                                <tr>
+                                    <td>{{ prediction[1] }}</td>
+                                    <td>
+                                        {% if prediction[2] == 'Anomaly detected' %}
+                                        <span class="badge bg-danger">Anomaly Detected</span>
+                                        {% else %}
+                                        <span class="badge bg-success">Normal</span>
+                                        {% endif %}
+                                    </td>
+                                    <td>{{ prediction[3].strftime('%Y-%m-%d %H:%M') if prediction[3] else 'N/A' }}</td>
+                                    <td>
+                                        {% if prediction[2] == 'Anomaly detected' %}
+                                        <a href="{{ url_for('download_video', video_name=prediction[1]) }}" class="btn btn-sm btn-primary">
+                                            <i class="bi bi-download"></i> Download
+                                        </a>
+                                        {% else %}
+                                        <span class="text-muted">No download available</span>
+                                        {% endif %}
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                    {% else %}
+                    <div class="text-center py-5">
+                        <i class="bi bi-file-earmark-text display-1 text-muted"></i>
+                        <h4 class="mt-3">No Analysis History</h4>
+                        <p class="text-muted">You haven't analyzed any videos yet.</p>
+                        <a href="{{ url_for('predict') }}" class="btn btn-primary">Analyze Your First Video</a>
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+            
+            <div class="card mt-4">
+                <div class="card-body">
+                    <h5 class="card-title">About Your History</h5>
+                    <p>All your video analysis results are securely stored and accessible here. You can:</p>
+                    <ul>
+                        <li>View previous analysis results</li>
+                        <li>Download processed videos with anomaly highlights</li>
+                        <li>Track when each analysis was performed</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

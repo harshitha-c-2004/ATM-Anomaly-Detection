@@ -1,0 +1,77 @@
+{% extends "base.html" %}
+
+{% block title %}Result - ATM ANOMALY{% endblock %}
+
+{% block content %}
+<div class="container py-5">
+    <div class="row justify-content-center">
+        <div class="col-lg-8">
+            <div class="card shadow-sm">
+                <div class="card-body p-5">
+                    <div class="text-center mb-4">
+                        <h2 class="fw-bold text-primary">Analysis Results</h2>
+                        <p class="text-muted">Your video has been processed for anomaly detection</p>
+                    </div>
+                    
+                    {% if video_exists %}
+                    <div class="ratio ratio-16x9 mb-4 shadow rounded overflow-hidden">
+                        <video controls autoplay>
+                            <source src="{{ url_for('display_video', video_name=video_name) }}" type="video/mp4">
+                            Your browser does not support the video tag.
+                        </video>
+                    </div>
+                    {% endif %}
+
+                    {% if anomaly_detected %}
+                    <div class="alert alert-danger d-flex align-items-center" role="alert">
+                        <i class="bi bi-exclamation-triangle-fill me-2"></i>
+                        <div>
+                            <h4 class="alert-heading">Anomaly Detected!</h4>
+                            <p>Our system has identified suspicious activities (Gun, Knife, or Intruder) in your video.</p>
+                        </div>
+                    </div>
+                    
+                    <div class="d-grid gap-2 d-md-flex justify-content-md-center">
+                        <a href="{{ url_for('download_video', video_name=video_name) }}" class="btn btn-primary btn-lg me-md-2">
+                            <i class="bi bi-download me-2"></i>Download Video
+                        </a>
+                        <a href="{{ url_for('predict') }}" class="btn btn-outline-primary btn-lg">
+                            <i class="bi bi-plus-circle me-2"></i>Analyze Another
+                        </a>
+                    </div>
+                    {% else %}
+                    <div class="alert alert-success d-flex align-items-center" role="alert">
+                        <i class="bi bi-check-circle-fill me-2"></i>
+                        <div>
+                            <h4 class="alert-heading">No Anomalies Detected</h4>
+                            <p>Your video has been analyzed and no suspicious activities were found.</p>
+                        </div>
+                    </div>
+                    
+                    <div class="d-grid gap-2 d-md-flex justify-content-md-center mt-4">
+                        <a href="{{ url_for('download_video', video_name=video_name) }}" class="btn btn-outline-secondary btn-lg me-md-2">
+                            <i class="bi bi-download me-2"></i>Download Video
+                        </a>
+                        <a href="{{ url_for('predict') }}" class="btn btn-primary btn-lg">
+                            <i class="bi bi-plus-circle me-2"></i>Analyze Another
+                        </a>
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+            
+            <div class="card mt-4">
+                <div class="card-body">
+                    <h5 class="card-title">Understanding Your Results</h5>
+                    <p>Our anomaly detection system analyzes each frame of your video for unusual activities:</p>
+                    <ul>
+                        <li><strong>Red Boxes:</strong> Indicate detected objects like Guns, Knives, or Intruders.</li>
+                        <li><strong>Labels:</strong> Show the type of object detected and the confidence score.</li>
+                        <li>The video above shows the visual analysis with these overlays.</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
