@@ -76,6 +76,5 @@ GitHub: https://github.com/harshitha-c-2004
 ![Live Mask Detection](Live%20Mask%20Detection.png)
 
 ![Alert Message](Alert%20message.png)
----
 
 ⭐ If you found this project useful, feel free to star this repository.
