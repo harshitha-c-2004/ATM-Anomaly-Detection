@@ -46,15 +46,26 @@ ATMUpdated/
 └── README.md
 ```
 
----
-
-## 👩‍💻 Developed By
+---## 👩‍💻 Developer
 
 **Harshitha C**
 
-MCA Graduate
+MCA Graduate | Python Full Stack Developer
 
-Python Full Stack Developer
+GitHub: https://github.com/harshitha-c-2004
+
+### Skills
+
+- Python
+- Flask
+- OpenCV
+- YOLO
+- HTML
+- CSS
+- JavaScript
+- MySQL
+
+
 
 ## 📸 Project Screenshots
 
@@ -69,3 +80,7 @@ Python Full Stack Developer
 
 ### 🚨 Alert Message
 ![Alert Message](alert-message.png)
+
+---
+
+⭐ If you found this project useful, feel free to star this repository.
