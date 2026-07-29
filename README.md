@@ -69,18 +69,13 @@ GitHub: https://github.com/harshitha-c-2004
 
 ## 📸 Project Screenshots
 
-### 🏠 Home Page
-![Home Page](home.png)
+![Home Page](Home%20Page.png)
 
-### 🔐 Login Page
-![Login Page](login.png)
+![Login Page](Login%20Page.png)
 
-### 🎭 Live Mask Detection
-![Live Mask Detection](live-mask.png)
+![Live Mask Detection](Live%20Mask%20Detection.png)
 
-### 🚨 Alert Message
-![Alert Message](alert-message.png)
-
+![Alert Message](Alert%20message.png)
 ---
 
 ⭐ If you found this project useful, feel free to star this repository.
