@@ -75,7 +75,7 @@ GitHub: https://github.com/harshitha-c-2004
 ![Home Page](Home%20Page.png)
 
 ### 🔐 Login Page
-![Login Page](login%20page.png)
+![Login Page](images/Login%20Page.png)
 
 ### 🎭 Live Mask Detection
 ![Live Mask Detection](live%20mask.jpg)
