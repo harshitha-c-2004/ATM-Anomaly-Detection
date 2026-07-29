@@ -1,0 +1,11 @@
+Flask
+opencv-python
+ultralytics
+torch
+torchvision
+numpy
+mysql-connector-python
+face-recognition
+Werkzeug
+Flask-SocketIO
+Pillow
