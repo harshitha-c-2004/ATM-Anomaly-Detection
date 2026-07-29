@@ -55,3 +55,17 @@ ATMUpdated/
 MCA Graduate
 
 Python Full Stack Developer
+
+## 📸 Project Screenshots
+
+### 🏠 Home Page
+![Home Page](home.png)
+
+### 🔐 Login Page
+![Login Page](login.png)
+
+### 🎭 Live Mask Detection
+![Live Mask Detection](live-mask.png)
+
+### 🚨 Alert Message
+![Alert Message](alert-message.png)
